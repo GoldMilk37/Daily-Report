@@ -1,8 +1,8 @@
-# 写日报 Skill · Daily Report for DSH
+# 写日报 Skill · Daily Report
 
-一个给 AI Agent 用的中文工作日报写作技能（Skill）。固定 8 条、条条不复重、紧贴最近实际工作、每条带具体证据，写出来能直接贴进钉钉、邮件或周会材料。
+一份**不绑定任何 AI 工具**的中文工作日报写作指令。固定 8 条、条条不复重、紧贴最近实际工作、每条带具体证据，写出来能直接贴进钉钉、邮件或周会材料。
 
-适配 **DeepSeek Harness（DSH）** 的 Skill 机制，也可以把 `SKILL.md` 当作普通的写作指令，喂给任何支持自定义提示词的 AI 工具。
+纯 Markdown，不依赖插件、不依赖运行时。ChatGPT、Claude、DeepSeek、Kimi、通义、Codex、Cursor、Claude Code、DSH……只要有自定义提示词或技能文件的地方都能用。
 
 ## 输出长什么样
 
@@ -38,21 +38,33 @@
 | **对话直出** | 正文直接在对话里输出，不落文件、不放代码块（除用户要求存档） |
 | **不虚构** | 数字、版本、路径、字段必须来自真实素材 |
 
-## 安装
+## 怎么用（按你的工具选一种）
 
-### 方式一：装成项目级技能（推荐）
+### A. 纯对话，什么都不装
 
-把仓库里的 `SKILL.md` 和 `references/` 放进项目的技能目录，目录名保持 `daily-report`：
+适合 ChatGPT、Claude、DeepSeek、Kimi、通义这类网页版或 App。
+
+把 `SKILL.md` 里 `---` 之间的 YAML 头去掉，剩下的内容作为系统提示词 / 自定义指令 / 项目说明贴进去；或者更省事，每条新对话开头加一句：
 
 ```
-<你的项目>/.dsh/skills/daily-report/
-├── SKILL.md
-└── references/
-    ├── example.md
-    └── ledger-template.md
+按下面的规则写日报（8 条，不复重，每条带证据）：
+<把 SKILL.md 的正文贴在这里>
+我的近期工作：……
 ```
 
-用命令行复制（Windows PowerShell）：
+然后把最近干的事丢给它就行。**没有文件读写能力也能用**——它会把对话里上一篇日报当作参照来避免重复。
+
+### B. 支持 `AGENTS.md` 的编程助手
+
+Codex、Cursor、Windsurf 等会自动读取项目根或子目录下的 `AGENTS.md`。直接把本仓库的 `AGENTS.md` 放到你项目的根目录（或需要写日报的子目录），它就会按同一套规则产出日报。
+
+如果只是想临时用，也可以把 `AGENTS.md` 整个文件内容贴进对话。
+
+### C. 有技能 / 插件机制的工具
+
+包括 DSH、Claude Code 的 skills、以及各类支持 `SKILL.md` 约定的加载器。把本仓库的 `SKILL.md` 和 `references/` 按 `<技能目录>/daily-report/` 放好即可。
+
+以 DSH 为例（项目级）：
 
 ```powershell
 $target = "<你的项目>/.dsh/skills/daily-report"
@@ -61,45 +73,37 @@ Copy-Item ".\SKILL.md" "$target/SKILL.md"
 Copy-Item ".\references\*" "$target/references/" -Recurse
 ```
 
-### 方式二：装成全局技能
+全局安装（所有项目可用）把路径换成 `$env:USERPROFILE/.dsh/skills/daily-report`；Claude Code 用 `~/.claude/skills/daily-report/` 同理。
 
-放到用户的 DSH 配置目录，之后所有项目都能用：
+### D. 其他任意支持"读文件"的 Agent
 
-```powershell
-$target = "$env:USERPROFILE/.dsh/skills/daily-report"
-New-Item -ItemType Directory -Path "$target/references" -Force
-Copy-Item ".\SKILL.md" "$target/SKILL.md"
-Copy-Item ".\references\*" "$target/references/" -Recurse
-```
-
-### 方式三：不需要 DSH
-
-`SKILL.md` 本身就是一份完整的写作指令。把正文贴进任意 AI 对话的系统提示词里，再给它当天的工作记录，就能产出同样风格的日报。
+把 `AGENTS.md` 或 `SKILL.md` 放进它能读到的目录，然后在对话里说"按 `AGENTS.md` 里的规则写日报"。
 
 ## 使用
 
-装好后在 AI 对话里直接说：
+装好后在对话里直接说：
 
 - `写日报`
 - `更新日报，把今天的数据清洗部分补进去`
 - `这几块帮我整理成日报：……`
 
-技能会先读 `daily-report/ledger.md`（如果存在），拿到往期已用主题和未闭环线头，再产出 8 条不重复、带证据的条目，并把这一篇写回记录文件。
+技能会先找 `ledger.md`（如果存在），拿到往期已用主题和未闭环线头，再产出 8 条不重复、带证据的条目。**`ledger.md` 是可选的**：没有文件读写能力的环境，技能会退化成用对话历史里的上一篇作为参照，并在回复末尾附一行"本篇已用主题"方便你自己留档。
 
 > `ledger.md` 是你本地的运行状态（个人工作记录），**不在本仓库里**。首次使用时把 `references/ledger-template.md` 复制为 `ledger.md` 放在 `SKILL.md` 同目录即可，或者直接让技能自己创建。
 
 ## 为什么能"不复重"
 
-普通提示词写日报，写两篇就变成车轱辘话。这个技能用一份 `ledger.md` 解决：每一篇的 8 个主题、类型和"下一步线头"都会被记下来，下一篇动笔前先对照，撞题就换切口。于是同一件事可以沿时间推进——同一个会议模板功能，从"资产盘点"写到"接口契约修正"，再写到"权限口径统一"，每次都有新证据，而不是换个说法复述。
+普通提示词写日报，写两篇就变成车轱辘话。这个技能用一份 `ledger.md` 解决：每一篇的 8 个主题、类型和"下一步线头"都会被记下来，下一篇动笔前先对照，撞题就换切口。没有文件能力时，就退化成"把对话里上一篇的主题列出来逐条对照"。于是同一件事可以沿时间推进——同一个会议模板功能，从"资产盘点"写到"接口契约修正"，再写到"权限口径统一"，每次都有新证据，而不是换个说法复述。
 
 ## 目录结构
 
 ```
 Daily-Report/
-├── SKILL.md                        # 技能主文件（规则、流程、自检清单）
+├── SKILL.md                        # 技能主文件（8 条规则、流程、自检清单）
+├── AGENTS.md                       # 通用指令版，供自动读取 AGENTS.md 的工具
 ├── README.md                       # 本文件
 ├── LICENSE                         # MIT
-├── .gitignore                      # 排除本地 ledger.md
+├── .gitignore                      # 排除本地 ledger.md 等
 ├── .gitattributes                  # 统一 LF
 └── references/
     ├── example.md                  # 8 条样例、5 条基准、续写示范、反面写法
@@ -110,7 +114,13 @@ Daily-Report/
 
 **适合**：日常技术工作汇报、需要连续多天产出且不能重复的日报、把零散记录整理成条理清楚的条目、开发/排查/盘点类工作。
 
-**不适合**：需要严格按日期或工时统计的考勤型日报；需要量化指标（KPI、OKR 进度）的管理报表——这类内容素材要求不同，建议另建技能。
+**不适合**：需要严格按日期或工时统计的考勤型日报；需要量化指标（KPI、OKR 进度）的管理报表——这类内容素材要求不同，建议另建指令集。
+
+## 兼容性说明
+
+- 内容全部是 Markdown，无代码执行、无网络请求、无外部依赖。
+- 唯一约定是 `SKILL.md` 的 YAML 头（`name` / `description` / `whenToUse`），这是 DSH 等技能加载器识别用的；不支持 YAML 头的工具直接忽略或删掉即可，正文规则不受影响。
+- `SKILL.md` 与 `AGENTS.md` 规则同源，改规则时请同步两个文件。
 
 ## License
 
