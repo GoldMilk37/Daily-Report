@@ -1,0 +1,4 @@
+# 仓库内文本统一 LF，避免 Windows 检出后整片 diff
+* text=auto eol=lf
+*.png binary
+*.jpg binary
